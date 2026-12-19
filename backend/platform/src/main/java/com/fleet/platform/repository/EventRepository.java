@@ -29,4 +29,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     int releaseExpiredLeases(@Param("now") Instant now);
     
     List<Event> findByIdIn(java.util.Collection<Long> ids);
+    
+    java.util.List<Event> findTop50ByOrderByIdDesc();
+
+    long countByReceivedAtAfter(java.time.Instant since);
 }

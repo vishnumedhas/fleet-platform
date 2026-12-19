@@ -18,4 +18,6 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
 
     long countByStatus(String status);
+    
+    long countByOpenFlag(Byte openFlag);
 }
