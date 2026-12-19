@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+
 import com.fleet.platform.entity.Event;
 
 @Repository
@@ -26,4 +27,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query(value = "UPDATE events SET status = 'PENDING', locked_until = NULL "
             + "WHERE status = 'PROCESSING' AND locked_until < :now", nativeQuery = true)
     int releaseExpiredLeases(@Param("now") Instant now);
+    
+    List<Event> findByIdIn(java.util.Collection<Long> ids);
 }

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.fleet.platform.service.DuplicateDeviceException;
 import com.fleet.platform.service.UnauthorizedException;
+import com.fleet.platform.service.IllegalStateTransitionException;
+import com.fleet.platform.service.NotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -39,5 +41,15 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.toMap(f -> f.getField(), f -> String.valueOf(f.getDefaultMessage()),
                         (a, b) -> a));
         return ResponseEntity.badRequest().body(Map.of("error", "Validation failed", "fields", fields));
+    }
+    
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Map<String, String>> notFound(NotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalStateTransitionException.class)
+    public ResponseEntity<Map<String, String>> badTransition(IllegalStateTransitionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 }
