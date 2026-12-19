@@ -1,12 +1,12 @@
 package com.fleet.platform.service;
 
 import java.time.Duration;
-import org.springframework.beans.factory.annotation.Value;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -19,6 +19,7 @@ import com.fleet.platform.entity.Event;
 import com.fleet.platform.repository.DeviceRepository;
 import com.fleet.platform.repository.EventRepository;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,7 +34,8 @@ public class EventIngestionService {
     private final DeviceRepository deviceRepository;
     private final EventRepository eventRepository;
     private final TransactionTemplate transactionTemplate;
-    
+    private final MeterRegistry meterRegistry;
+
     @Value("${platform.ingestion.max-pending:5000}")
     private long maxPending;
 
@@ -47,7 +49,7 @@ public class EventIngestionService {
         return deviceRepository.findByApiKeyHash(DeviceService.hash(apiKey))
                 .orElseThrow(() -> new UnauthorizedException("Invalid API key"));
     }
-    
+
     public void checkCapacity() {
         long pending = eventRepository.countByStatus("PENDING");
         if (pending >= maxPending) {
@@ -66,6 +68,7 @@ public class EventIngestionService {
             if (problem != null) {
                 log.warn("Event rejected deviceId={} eventId={} reason={}", device.getId(), eventId, problem);
                 results.add(new EventResult(eventId, "INVALID", problem));
+                meterRegistry.counter("platform.events.invalid").increment();
                 continue;
             }
 
@@ -81,12 +84,14 @@ public class EventIngestionService {
                 // each event saved in its own transaction, so one duplicate does not roll back the others
                 transactionTemplate.executeWithoutResult(status -> eventRepository.saveAndFlush(event));
                 results.add(new EventResult(eventId, "ACCEPTED", null));
+                meterRegistry.counter("platform.events.ingested").increment();
                 if (latestEventTime == null || eventTime.isAfter(latestEventTime)) {
                     latestEventTime = eventTime;
                 }
             } catch (DataIntegrityViolationException e) {
                 log.info("Duplicate event ignored deviceId={} eventId={}", device.getId(), eventId);
                 results.add(new EventResult(eventId, "DUPLICATE", null));
+                meterRegistry.counter("platform.events.duplicates").increment();
             }
         }
 
