@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fleet.platform.dto.DeviceRegisterRequest;
 import com.fleet.platform.dto.DeviceRegisterResponse;
-import com.fleet.platform.entity.Device;
+import com.fleet.platform.dto.DeviceView;
 import com.fleet.platform.repository.DeviceRepository;
 import com.fleet.platform.service.DeviceService;
 
@@ -34,7 +34,7 @@ public class DeviceController {
     }
 
     @GetMapping
-    public List<Device> list() {
-        return deviceRepository.findAll();
+    public List<DeviceView> list() {
+        return deviceRepository.findAll().stream().map(DeviceView::from).toList();
     }
 }
