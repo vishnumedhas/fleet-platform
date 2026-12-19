@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: platform
+  datasource:
+    url: jdbc:mysql://localhost:3307/fleet?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: root
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+  endpoint:
+    health:
+      show-details: always
+
+server:
+  port: 8080
