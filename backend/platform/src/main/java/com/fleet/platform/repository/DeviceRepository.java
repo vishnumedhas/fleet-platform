@@ -11,4 +11,6 @@ import com.fleet.platform.entity.Device;
 public interface DeviceRepository extends JpaRepository<Device, String> {
 
     Optional<Device> findByApiKeyHash(String apiKeyHash);
+    
+    java.util.List<Device> findByLastSeenAtIsNotNull();
 }
