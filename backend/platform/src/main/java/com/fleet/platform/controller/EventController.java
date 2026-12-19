@@ -31,6 +31,7 @@ public class EventController {
             @RequestBody EventBatchRequest request) {
 
         Device device = ingestionService.authenticate(apiKey);
+        ingestionService.checkCapacity();
 
         if (request.getEvents() == null || request.getEvents().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "events must be a non-empty list"));

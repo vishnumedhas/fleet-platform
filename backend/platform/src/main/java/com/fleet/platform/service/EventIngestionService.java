@@ -1,6 +1,7 @@
 package com.fleet.platform.service;
 
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -32,6 +33,12 @@ public class EventIngestionService {
     private final DeviceRepository deviceRepository;
     private final EventRepository eventRepository;
     private final TransactionTemplate transactionTemplate;
+    
+    @Value("${platform.ingestion.max-pending:5000}")
+    private long maxPending;
+
+    @Value("${platform.ingestion.retry-after-seconds:5}")
+    private int retryAfterSeconds;
 
     public Device authenticate(String apiKey) {
         if (apiKey == null || apiKey.isBlank()) {
@@ -39,6 +46,14 @@ public class EventIngestionService {
         }
         return deviceRepository.findByApiKeyHash(DeviceService.hash(apiKey))
                 .orElseThrow(() -> new UnauthorizedException("Invalid API key"));
+    }
+    
+    public void checkCapacity() {
+        long pending = eventRepository.countByStatus("PENDING");
+        if (pending >= maxPending) {
+            log.warn("Backpressure active pending={} max={}", pending, maxPending);
+            throw new BackpressureException(pending, retryAfterSeconds);
+        }
     }
 
     public List<EventResult> ingest(Device device, EventBatchRequest request) {

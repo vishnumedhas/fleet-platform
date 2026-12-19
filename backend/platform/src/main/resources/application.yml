@@ -23,3 +23,7 @@ management:
 
 server:
   port: 8080
+platform:
+  ingestion:
+    max-pending: 5000
+    retry-after-seconds: 5

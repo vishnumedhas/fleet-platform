@@ -2,6 +2,7 @@ package com.fleet.platform.controller;
 
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.fleet.platform.service.BackpressureException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,13 @@ import com.fleet.platform.service.UnauthorizedException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+	
+    @ExceptionHandler(BackpressureException.class)
+    public ResponseEntity<Map<String, String>> backpressure(BackpressureException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                .body(Map.of("error", ex.getMessage()));
+    }
 
     @ExceptionHandler(DuplicateDeviceException.class)
     public ResponseEntity<Map<String, String>> duplicate(DuplicateDeviceException ex) {
