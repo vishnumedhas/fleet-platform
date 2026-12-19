@@ -10,11 +10,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fleet.platform.entity.Device;
 import com.fleet.platform.entity.Incident;
+import com.fleet.platform.entity.Notification;
 import com.fleet.platform.entity.Rule;
 import com.fleet.platform.entity.RuleEvaluation;
 import com.fleet.platform.repository.DeviceRepository;
 import com.fleet.platform.repository.IncidentRepository;
-
+import com.fleet.platform.repository.NotificationRepository;
 import com.fleet.platform.repository.RuleEvaluationRepository;
 import com.fleet.platform.repository.RuleRepository;
 
@@ -30,8 +31,8 @@ public class HeartbeatChecker {
     private final DeviceRepository deviceRepository;
     private final IncidentRepository incidentRepository;
     private final RuleEvaluationRepository evaluationRepository;
+    private final NotificationRepository notificationRepository;
     private final TransactionTemplate tx;
-
 
     @Scheduled(fixedDelay = 10000)
     public void check() {
@@ -47,7 +48,6 @@ public class HeartbeatChecker {
                 .filter(r -> "HEARTBEAT_MISSING".equals(r.getType()))
                 .toList();
         if (rules.isEmpty()) return;
-
 
         Instant now = Instant.now();
         List<Device> devices = deviceRepository.findByLastSeenAtIsNotNull();
@@ -65,7 +65,6 @@ public class HeartbeatChecker {
                     if (open == null) {
                         Incident i = new Incident();
                         i.setRuleId(rule.getId());
-
                         i.setDeviceId(device.getId());
                         i.setSeverity(rule.getSeverity());
                         i.setTitle("Device " + device.getId() + " silent for more than "
@@ -73,6 +72,12 @@ public class HeartbeatChecker {
                         i.setDedupeKey(key);
                         i.setLastEventAt(device.getLastSeenAt());
                         incidentRepository.saveAndFlush(i);
+
+                        // NEW: outbox row, saved in the same transaction as the incident
+                        Notification note = new Notification();
+                        note.setIncidentId(i.getId());
+                        notificationRepository.save(note);
+
                         record(device, rule, true, "no data since " + device.getLastSeenAt()
                                 + " -> incident " + i.getId() + " opened");
                         log.warn("Device silent deviceId={} rule={} incident={}", device.getId(),
@@ -82,7 +87,6 @@ public class HeartbeatChecker {
                     open.setStatus("RESOLVED");
                     open.setResolvedAt(now);
                     open.setOpenFlag(null);
-
                     incidentRepository.save(open);
                     record(device, rule, false, "device reporting again -> incident " + open.getId()
                             + " auto-resolved");
@@ -99,6 +103,5 @@ public class HeartbeatChecker {
         ev.setMatched(matched);
         ev.setReason(reason.length() > 250 ? reason.substring(0, 250) : reason);
         evaluationRepository.save(ev);
-
     }
 }

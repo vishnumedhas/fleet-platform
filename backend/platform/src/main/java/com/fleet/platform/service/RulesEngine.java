@@ -12,6 +12,7 @@ import com.fleet.platform.entity.Rule;
 import com.fleet.platform.entity.RuleEvaluation;
 import com.fleet.platform.repository.IncidentEventRepository;
 import com.fleet.platform.repository.IncidentRepository;
+import com.fleet.platform.repository.NotificationRepository;
 import com.fleet.platform.repository.RuleEvaluationRepository;
 
 import com.fleet.platform.repository.RuleRepository;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import com.fleet.platform.entity.Notification;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class RulesEngine {
     private final IncidentRepository incidentRepository;
     private final IncidentEventRepository incidentEventRepository;
     private final RuleEvaluationRepository evaluationRepository;
+    private final NotificationRepository notificationRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
 
@@ -83,10 +86,15 @@ public class RulesEngine {
             incident.setDedupeKey(key);
             incident.setLastEventAt(event.getEventTime());
             // If another worker opened it first, the unique key throws and the worker retries this event,
-
             // which will then find the open incident and update it.
             incident = incidentRepository.saveAndFlush(incident);
             link(incident, event);
+
+            // NEW: outbox row, saved in the same transaction as the incident
+            Notification note = new Notification();
+            note.setIncidentId(incident.getId());
+            notificationRepository.save(note);
+
             record(event, rule, true, detail + " -> matched, incident " + incident.getId() + " opened");
             log.info("Incident opened id={} rule={} deviceId={}", incident.getId(), rule.getId(),
                     event.getDeviceId());
@@ -100,7 +108,6 @@ public class RulesEngine {
         incidentRepository.save(incident);
         link(incident, event);
         record(event, rule, true, detail + " -> matched, incident " + incident.getId()
-
                 + " updated (count " + incident.getOccurrenceCount() + ")");
     }
 
