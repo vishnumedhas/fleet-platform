@@ -27,6 +27,7 @@ public class EventWorker {
     private final EventRepository eventRepository;
     private final TransactionTemplate tx;
 
+    private final RulesEngine rulesEngine;
     @Scheduled(fixedDelay = 1000)
     public void poll() {
         int released = tx.execute(s -> eventRepository.releaseExpiredLeases(Instant.now()));
@@ -76,5 +77,6 @@ public class EventWorker {
     // Part D replaces this with the rules engine
     private void handle(Event e) {
         log.info("Processing event id={} deviceId={} type={}", e.getId(), e.getDeviceId(), e.getType());
+        rulesEngine.evaluate(e);
     }
 }
