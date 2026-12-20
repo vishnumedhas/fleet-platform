@@ -8,6 +8,10 @@ Spring Boot 4, MySQL 8, Flyway, React (Vite), Node.js simulator, Docker Compose.
 ## Run locally
 Prerequisites: JDK 17+, Docker Desktop, Node 18+.
 
+Windows: PowerShell must be on PATH (the Maven wrapper `mvnw.cmd` uses it).
+The dashboard must run on port 5173. Stop any other dev server using that port,
+otherwise the backend rejects its requests (CORS).
+
 1. Start MySQL (from the repo root): `docker compose up -d`
    MySQL listens on host port **3307**. Wait until `docker ps` shows (healthy).
 2. Create the test database (needed only for tests):
@@ -65,3 +69,14 @@ Retries and FAILED states show on the dashboard. Set it back to `false` to recov
 
 ## Tests
 Run from `backend\platform` (needs MySQL running and the `fleet_test` database from step 2):
+```
+mvnw.cmd test
+```
+Covers duplicates, malformed events, incident dedupe, lease recovery,
+notification retry, and backpressure (7 tests).
+
+## Screenshots
+![Dashboard with incidents and replay](docs/dashboard.png)
+![JUnit 7/7](docs/junit.png)
+
+See ARCHITECTURE.md for design, guarantees, trade-offs and limitations.
