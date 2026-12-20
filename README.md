@@ -24,7 +24,14 @@ Prerequisites: JDK 17+, Docker Desktop, Node 18+.
    npm run dev
    ```
    Open http://localhost:5173
-5. Run the simulator in a new terminal:
+5. Create two rules (a fresh database has none). Open a new terminal and run these
+   two commands (Windows Command Prompt syntax):
+   ```
+   curl -X POST http://localhost:8080/api/rules -H "Content-Type: application/json" -d "{\"name\":\"High temperature\",\"type\":\"THRESHOLD\",\"eventType\":\"temperature\",\"fieldName\":\"temperature\",\"operator\":\"GT\",\"threshold\":80,\"severity\":\"HIGH\",\"operatorName\":\"Ravi\"}"
+   curl -X POST http://localhost:8080/api/rules -H "Content-Type: application/json" -d "{\"name\":\"Device silent\",\"type\":\"HEARTBEAT_MISSING\",\"durationSec\":60,\"severity\":\"CRITICAL\",\"operatorName\":\"Anita\"}"
+   ```
+   You can also create rules on the dashboard's Rules page.
+6. Run the simulator in a new terminal:
    ```
    cd simulator
    node simulator.js --devices 5 --rate 2 --offline-after 30 --offline-for 90 --dup-rate 0.2 --bad-rate 0.1
@@ -58,10 +65,3 @@ Retries and FAILED states show on the dashboard. Set it back to `false` to recov
 
 ## Tests
 Run from `backend\platform` (needs MySQL running and the `fleet_test` database from step 2):
-```
-mvnw.cmd test
-```
-Covers duplicates, malformed events, incident dedupe, lease recovery,
-notification retry, and backpressure (7 tests).
-
-See ARCHITECTURE.md for design, guarantees, trade-offs and limitations.
