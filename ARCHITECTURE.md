@@ -8,14 +8,14 @@ live updates.
 
 ```mermaid
 flowchart LR
-  D[Devices / Simulator] -->|POST /api/events + X-API-Key| API[Ingestion API]
-  API -->|INSERT PENDING, unique(device_id,event_id)| DB[(MySQL)]
-  W[Worker: SKIP LOCKED + lease] -->|claim PENDING| DB
-  W --> R[Rules engine]
-  R -->|incident + outbox row, same tx| DB
-  H[Heartbeat checker] --> DB
-  N[Notification sender] -->|poll outbox, backoff| WH[Webhook]
-  DB --> UI[React dashboard]
+  D["Devices / Simulator"] -->|"POST /api/events + X-API-Key"| API["Ingestion API"]
+  API -->|"INSERT PENDING, unique device_id + event_id"| DB[("MySQL")]
+  W["Worker: SKIP LOCKED + lease"] -->|"claim PENDING"| DB
+  W --> R["Rules engine"]
+  R -->|"incident + outbox row, same tx"| DB
+  H["Heartbeat checker"] --> DB
+  N["Notification sender"] -->|"poll outbox, backoff"| WH["Webhook"]
+  DB --> UI["React dashboard"]
 ```
 
 ## Components
