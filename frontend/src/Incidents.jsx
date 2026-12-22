@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import usePolling from './usePolling'
 
-const API = 'http://localhost:8080'
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 function ago(iso) {
   if (!iso) return 'never'

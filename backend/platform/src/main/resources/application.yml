@@ -2,9 +2,9 @@ spring:
   application:
     name: platform
   datasource:
-    url: jdbc:mysql://localhost:3307/fleet?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: root
+    url: jdbc:mysql://${MYSQLHOST:localhost}:${MYSQLPORT:3307}/fleet?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQLUSER:root}
+    password: ${MYSQLPASSWORD:root}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,7 +22,7 @@ management:
       show-details: always
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 platform:
   ingestion:
     max-pending: 5000

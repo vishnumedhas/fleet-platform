@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const API = 'http://localhost:8080'
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 // Fetches `path` now and then every `ms` milliseconds.
 // `ok` turns false when the server can't be reached and true again once it recovers.
